@@ -1,0 +1,129 @@
+{
+    "config" : {
+            "fast_neutron_speed": 10,
+            "thermal_neutron_speed": 5,
+            "control_rods_speed": 1,
+            "water_cool_rate": 20,
+            "water_void_threshold": 80,
+            "thermal_neutron_heat_rate" : 20,
+            "SKALA" : {
+                "auto_min": 80,
+                "auto_max": 100,
+                "output_speed": 10
+            },
+            "fissile_fuel_condensation": 5,
+            "spontaneous_emission_rate": 5,
+            "max_select" : 4
+        }, 
+    "layout" : [
+                {
+                    "type" : "fuel",
+                    "id" : 1
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 2
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 3
+                },
+                {
+                    "type" : "control",
+                    "id" : 4
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 5
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 6
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 7
+                },
+                {
+                    "type" : "control",
+                    "id" : 8
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 9
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 10
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 11
+                },
+                {
+                    "type" : "control",
+                    "id" : 12
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 13
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 14
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 15
+                },
+                {
+                    "type" : "control",
+                    "id" : 16
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 17
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 18
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 19
+                },
+                {
+                    "type" : "control",
+                    "id" : 20
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 21
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 22
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 23
+                },
+                {
+                    "type" : "control",
+                    "id" : 24
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 25
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 26
+                },
+                {
+                    "type" : "fuel",
+                    "id" : 27
+                }
+            ]
+    
+}
