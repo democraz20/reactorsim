@@ -30,7 +30,8 @@
                 },
                 {
                     "type" : "control",
-                    "id" : 4
+                    "id" : 4,
+                    "position" : 0
                 },
                 {
                     "type" : "fuel",
@@ -46,7 +47,8 @@
                 },
                 {
                     "type" : "control",
-                    "id" : 8
+                    "id" : 8,
+                    "position" : 0
                 },
                 {
                     "type" : "fuel",
@@ -62,7 +64,8 @@
                 },
                 {
                     "type" : "control",
-                    "id" : 12
+                    "id" : 12,
+                    "position" : 0
                 },
                 {
                     "type" : "fuel",
@@ -78,7 +81,8 @@
                 },
                 {
                     "type" : "control",
-                    "id" : 16
+                    "id" : 16,
+                    "position" : 0
                 },
                 {
                     "type" : "fuel",
@@ -94,7 +98,8 @@
                 },
                 {
                     "type" : "control",
-                    "id" : 20
+                    "id" : 20,
+                    "position" : 0
                 },
                 {
                     "type" : "fuel",
@@ -110,7 +115,8 @@
                 },
                 {
                     "type" : "control",
-                    "id" : 24
+                    "id" : 24,
+                    "position" : 0
                 },
                 {
                     "type" : "fuel",

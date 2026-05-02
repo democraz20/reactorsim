@@ -12,25 +12,56 @@ class guipanel:
 
         self.reactor_layout = reactor_layout
         self.reactor_config = reactor_config
-        #populate control rods here
+        # populate control rods here
         rods_control = self.rod_control_maker(reactor_layout)
 
         layout = [
             [sg.Menu(menu_def)],
-            [sg.Column([rods_control] ,key="controlrodswrapper", scrollable=True, vertical_scroll_only=False, expand_x=True, expand_y=True)],
-            [sg.Column([[sg.Button(chr(9650), key=("ctrl", operator.add), font=("Arial", 20))], 
-                        [sg.Button(chr(9660), key=("ctrl", operator.sub), font=("Arial", 20))]])]
+            [
+                sg.Column(
+                    [rods_control],
+                    key="controlrodswrapper",
+                    scrollable=True,
+                    vertical_scroll_only=False,
+                    expand_x=True,
+                    expand_y=True,
+                )
+            ],
+            [
+                sg.Column(
+                    [
+                        [
+                            sg.Button(
+                                chr(9650), key=("ctrl", "extract"), font=("Arial", 20)
+                            )
+                        ],
+                        [
+                            sg.Button(
+                                chr(9660), key=("ctrl", "insert"), font=("Arial", 20)
+                            )
+                        ],
+                    ]
+                ),
+                sg.Slider(
+                    (0, 100),
+                    orientation="v",
+                    size=(5, 20),
+                    key="adjustctrlslider",
+                    expand_y=True,
+                    disable_number_display=True,
+                    pad=((0, 5), (5,5))
+                )
+            ],
         ]
 
-        #column wrapper
-        #main layout passed
+        # column wrapper
+        # main layout passed
         self.layout = [
-            [sg.Column(layout, scrollable=True, vertical_scroll_only=True, key='colwrapper', expand_x=True, expand_y=True)]
+            [sg.Column(layout, scrollable=True, vertical_scroll_only=False, key='colwrapper', expand_x=True, expand_y=True)]
         ]
-        self.selected = []
+        self.selected: list[int] = []
         print(layout)
         return
-
 
     def rod_control_maker(self, layout: list):
         # if btnindex < 10:
@@ -38,14 +69,17 @@ class guipanel:
         l = []
         for i in layout:
             if i["type"] == "control":
+                # adds target gauge
+                i["target"] = 0
                 print(i)
                 btnindex = i["id"]
                 l.append(
                     sg.Column([
-                        [sg.Button(str(btnindex) if btnindex>10 else f"0{btnindex}", key=("ctrlrodbtn", btnindex))],
-                    
-                        [sg.ProgressBar(100,key=("selsyngauge", btnindex),  orientation="v", size=(10, 20)),
-                        sg.Text("-\n-\n-\n-\n-\n-\n-\n-")]
+                        [sg.Button(str(btnindex) if btnindex>10 else f"0{btnindex}", key=("ctrlrodbtn", btnindex), pad=((5,5), (5,1)))],
+
+                        [sg.ProgressBar(100, key=("targetgauge", btnindex), orientation="v", size=(10, 5), pad=((5, 1), (5,5))),
+                        sg.ProgressBar(100,key=("selsyngauge", btnindex),  orientation="v", size=(10, 20), pad=((2, 1), (5,5))),
+                        sg.Text("- 100\n-\n-\n-\n-\n-\n-\n- 0", pad=(0, (5,5)))]
                      ,])
                 )
             pass
@@ -59,7 +93,6 @@ class guipanel:
         #      ],
         # ]
 
-
     # control_rods_select = [
     #     [sg.Button("01-01", key='test', size=(5,2)), sg.Button("02-02")],
     #     [sg.ProgressBar(100,key="p", orientation="v", size=(10, 20))]
@@ -72,21 +105,22 @@ class guipanel:
         window = sg.Window("RBMK control panel", self.layout, resizable=True, finalize=True)
         window.bind("<Configure>", "-window-resized-")
 
-        #populate square buttons
-        BTNSIZE = 40
+        # populate square buttons
+        BTNSIZE = 60
         for i in filter(lambda i: i["type"] == "control", self.reactor_layout):
             btn = window[("ctrlrodbtn", i["id"])].Widget
             img = tk.PhotoImage(width=1, height=1)
             btn.config(image=img, compound="center", width=BTNSIZE, height=BTNSIZE)
             btn._img = img
-        btn = window["ctrlup"].Widget
+        btn = window[("ctrl", "insert")].Widget
         img = tk.PhotoImage(width=1, height=1)
         btn.config(image=img, compound="center", width=BTNSIZE, height=BTNSIZE)
         btn._img = img
-        btn = window["ctrldown"].Widget
+        btn = window[("ctrl", "extract")].Widget
         img = tk.PhotoImage(width=1, height=1)
         btn.config(image=img, compound="center", width=BTNSIZE, height=BTNSIZE)
         btn._img = img
+        # in-function setups
 
         while True:
             event, values = window.read()
@@ -95,14 +129,14 @@ class guipanel:
                 break
             if event == "-window-resized-":
                 new_size = window.size
-                # print(f"Window was resized to: {new_size}")
-                window["controlrodswrapper"].set_size((window.size[0]-50, 210))
+                # print(f"Window was resized to: {new_sizeeeeee}")
+                window["controlrodswrapper"].set_size((window.size[0]-50, 250))
                 # window.refresh()
             if event[0] == "ctrlrodbtn":
                 if event[1] not in self.selected and len(self.selected) < self.reactor_config["max_select"]:
                     self.selected.append(event[1])
                     print(f"Selected control rods: {self.selected}")
-                    #update color
+                    # update color
                     window[event].update(button_color=("black", "yellow"))
                 elif event[1] in self.selected:
                     self.selected.remove(event[1])
@@ -110,8 +144,23 @@ class guipanel:
                     window[event].update(button_color=sg.theme_button_color())
                 pass
             if event[0] == "ctrl":
+                for i in self.selected:
+                    if self.reactor_layout[i-1]["type"] == "control":
+                        if event[1] == "insert":                                                               #change this
+                            self.reactor_layout[i-1]["target"] = self.reactor_layout[i-1].get("target", 0) + values["adjustctrlslider"]
+                            if self.reactor_layout[i-1]["target"] > 100:
+                                self.reactor_layout[i-1]["target"] = 100
+                        elif event[1] == "extract":
+                            self.reactor_layout[i-1]["target"] = self.reactor_layout[i-1].get("target", 0) - values["adjustctrlslider"]
+                            if self.reactor_layout[i-1]["target"] < 0:
+                                self.reactor_layout[i-1]["target"] = 0
+                        # print(f"Control rod {i} position: {self.reactor_layout[i-1]['position']}")
+                        # update gauge
+                        window[("targetgauge", i)].update(self.reactor_layout[i-1]["target"])
+
+                        pass
                 # v = event[1](original_value, 10)
-                #i will regret this later
+                # i will regret this later
                 pass
 
             # if event == "Configure":
@@ -125,5 +174,3 @@ class guipanel:
             #     )
         window.close()
         pass
-
-
