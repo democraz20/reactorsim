@@ -21,6 +21,7 @@ if __name__ == "__main__":
     THEME="DarkGrey15"
     sg.theme(THEME)
     sg.theme_global(THEME)
+
     controlpanel = gui.guipanel(reactor.get_layout(), reactor.get_config())
     print("starting thread")
     g = threading.Thread(target=controlpanel.start_control_panel())
