@@ -18,7 +18,8 @@ if __name__ == "__main__":
     #parse reactor layout data
     reactor = init.Reactor("reactorRBMK.json")
     #pass control rods layout
-    THEME="DarkGrey15"
+    THEME="DarkGrey11"
+    # sg.theme_previewer()
     sg.theme(THEME)
     sg.theme_global(THEME)
 

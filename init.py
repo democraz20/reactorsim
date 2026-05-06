@@ -43,11 +43,8 @@ class Reactor:
         return {
             "fast_neutron_speed": 10,
             "thermal_neutron_speed": 5,
-            "control_rods_speed": 1,
             # "water_heat_rate": 1.0,
             #water heats by 20u/s, after 80u turns to steam, a neutron passes and heats water by 20u
-            "water_cool_rate": 20,
-            "water_void_threshold": 80,
             "thermal_neutron_heat_rate" : 20,
             "SKALA" : {
                 "auto_min": 80, #neutrons below 80, skala sends control rods up, above sends it down
@@ -56,7 +53,19 @@ class Reactor:
             },
             "fissile_fuel_condensation": 5,
             "spontaneous_emission_rate": 5,
-            "max_select" : 4
+            "control_rods" : {
+                "control_rods_speed": 1,
+                "max_select" : 4,
+            },
+            "coolant" : {
+                "water_cool_rate": 20,
+                "water_void_threshold": 80,
+                "MCP": {
+                    "max": 4,
+                    "L": 1,
+                    "R": 1 
+                }
+            }
         }
     
     def get_default_layout(self):

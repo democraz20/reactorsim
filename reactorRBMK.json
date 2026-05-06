@@ -2,9 +2,6 @@
     "config" : {
             "fast_neutron_speed": 10,
             "thermal_neutron_speed": 5,
-            "control_rods_speed": 1,
-            "water_cool_rate": 20,
-            "water_void_threshold": 80,
             "thermal_neutron_heat_rate" : 20,
             "SKALA" : {
                 "auto_min": 80,
@@ -13,7 +10,19 @@
             },
             "fissile_fuel_condensation": 5,
             "spontaneous_emission_rate": 5,
-            "max_select" : 4
+            "control_rods": {
+                "max_select" : 4,
+                "control_rods_speed": 1
+            },
+            "coolant" : {
+                "water_cool_rate": 20,
+                "water_void_threshold": 80,
+                "MCP": {
+                    "max": 4,
+                    "L": 1,
+                    "R": 1 
+                }
+            }
         }, 
     "layout" : [
                 {

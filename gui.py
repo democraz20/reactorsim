@@ -79,20 +79,53 @@ class guipanel:
                                     [
                                         sg.Button(
                                             chr(9650),
-                                            key=("MCP", "increase"),
+                                            key=("MCP", "increase", "L"),
+                                            font=("Arial", 20),
+                                            pad=(5, (7, 5)),
+                                        )
+                                    ],
+                                    [
+                                        sg.Button(
+                                            chr(9660),
+                                            key=("MCP", "decrease", "L"), #operation before sides
+                                            #because operation code is more complex
+                                            font=("Arial", 20),
+                                        )
+                                    ],
+                                ],
+                            ),
+                            sg.StatusBar(
+                                reactor_config["coolant"]["MCP"]["L"],
+                                key=("MCP", "L", "count"),
+                                font=("Arial", 20),
+                                size=(2, 1),
+                                justification="right",
+                            ),
+                            sg.StatusBar(
+                                reactor_config["coolant"]["MCP"]["R"],
+                                key=("MCP", "R", "count"),
+                                font=("Arialq", 20),
+                                size=(2, 1),
+                                justification="right",
+                            ),
+                            sg.Column(
+                                [
+                                    [
+                                        sg.Button(
+                                            chr(9650),
+                                            key=("MCP", "increase", "R"),
                                             font=("Arial", 20),
                                         )
                                     ],
                                     [
                                         sg.Button(
                                             chr(9660),
-                                            key=("MCP", "decrease"),
+                                            key=("MCP", "decrease", "R"),
                                             font=("Arial", 20),
                                         )
                                     ],
                                 ],
                             ),
-                            sg.StatusBar("hello"),
                         ]
                     ],
                 ),
@@ -126,23 +159,15 @@ class guipanel:
         return
 
     def rod_control_maker(self, layout: list):
-
         # if btnindex < 10:
-
         #     btnindex = f"0{btnindex}"
-
         l = []
-
         for i in layout:
             if i["type"] == "control":
                 # adds target gauge
-
                 i["target"] = 100  # all rods are start fully inserted
-
                 print(i)
-
                 btnindex = i["id"]
-
                 l.append(
                     sg.Column(
                         [
@@ -175,37 +200,24 @@ class guipanel:
                         ]
                     )
                 )
-
             pass
-
         return l
 
         # return [
-
         #     [sg.Button(str(btnindex) if btnindex>10 else f"0{btnindex}", key=("ctrlrodbtn", btnindex))],
-
         #     [
-
         #         sg.ProgressBar(100,key=("selsyngauge", btnindex),  orientation="v", size=(10, 20)),
-
         #         sg.Text("-\n-\n-\n-\n-\n-\n-\n-")
-
         #      ],
-
         # ]
 
     # control_rods_select = [
-
     #     [sg.Button("01-01", key='test', size=(5,2)), sg.Button("02-02")],
-
     #     [sg.ProgressBar(100,key="p", orientation="v", size=(10, 20))]
-
     #     ]
 
     def start_control_panel(self):
-
         # sg.set_options(element_padding=(0,0))
-
         print(self.layout)
 
         window = sg.Window(
@@ -213,9 +225,7 @@ class guipanel:
         )
 
         window.bind("<Configure>", "-window-resized-")
-
         # in-function setups
-
         # populate square buttons
 
         BTNSIZE = 60
@@ -228,44 +238,30 @@ class guipanel:
         btnr[0:0] = [
             ("ctrl", "insert"),
             ("ctrl", "extract"),
-            ("MCP", "increase"),
-            ("MCP", "decrease"),
+            ("MCP", "increase", "L"),
+            ("MCP", "decrease", "L"),
+            ("MCP", "increase", "R"),
+            ("MCP", "decrease", "R"),
         ]
         print(btnr)
-
         for i in btnr:
             btn = window[i].Widget
-
             img = tk.PhotoImage(width=1, height=1)
-
             btn.config(image=img, compound="center", width=BTNSIZE, height=BTNSIZE)
-
             btn._img = img
 
         # for i in filter(lambda i: i["type"] == "control", self.reactor_layout):
-
         #     btn = window[("ctrlrodbtn", i["id"])].Widget
-
         #     img = tk.PhotoImage(width=1, height=1)
-
         #     btn.config(image=img, compound="center", width=BTNSIZE, height=BTNSIZE)
-
         #     btn._img = img
-
         # btn = window[("ctrl", "insert")].Widget
-
         # img = tk.PhotoImage(width=1, height=1)
-
         # btn.config(image=img, compound="center", width=BTNSIZE, height=BTNSIZE)
-
         # btn._img = img
-
         # btn = window[("ctrl", "extract")].Widget
-
         # img = tk.PhotoImage(width=1, height=1)
-
         # btn.config(image=img, compound="center", width=BTNSIZE, height=BTNSIZE)
-
         # btn._img = img
 
         for i in filter(lambda i: i["type"] == "control", self.reactor_layout):
@@ -276,39 +272,27 @@ class guipanel:
 
             if event == sg.WIN_CLOSED or event == "Exit":
                 break
-
             if event == "-window-resized-":
-                new_size = window.size
-
+                # new_size = window.size
                 # print(f"Window was resized to: {new_sizeeeeee}")
-
                 window["controlrodswrapper"].set_size(((window.size[0] - 50) / 2, 250))
-
                 # window.refresh()
-
-            if event[0] == "ctrlrodbtn":
+            elif event[0] == "ctrlrodbtn":
                 if (
                     event[1] not in self.selected
-                    and len(self.selected) < self.reactor_config["max_select"]
+                    and len(self.selected) < self.reactor_config["control_rods"]["max_select"]
                 ):
                     self.selected.append(event[1])
-
                     print(f"Selected control rods: {self.selected}")
-
                     # update color
-
                     window[event].update(button_color=("black", "yellow"))
-
                 elif event[1] in self.selected:
                     self.selected.remove(event[1])
-
                     print(f"Selected control rods: {self.selected}")
-
                     window[event].update(button_color=sg.theme_button_color())
-
                 pass
 
-            if event[0] == "ctrl":
+            elif event[0] == "ctrl":
                 for i in self.selected:
                     if self.reactor_layout[i - 1]["type"] == "control":
                         if event[1] == "insert":  # change this
@@ -340,6 +324,26 @@ class guipanel:
                         pass
                 # v = event[1](original_value, 10)
                 # i will regret this later
+                pass
+            elif event[0] == "MCP":
+                if event[1] == "increase":
+                    if event[2] == "L" and self.reactor_config["coolant"]["MCP"]["L"] != self.reactor_config["coolant"]["MCP"]["max"]:
+                        self.reactor_config["coolant"]["MCP"]["L"] += 1
+                        pass
+                    elif event[2] == "R" and self.reactor_config["coolant"]["MCP"]["R"] != self.reactor_config["coolant"]["MCP"]["max"]:
+                        self.reactor_config["coolant"]["MCP"]["R"] += 1
+                        pass
+                elif event[1] == "decrease":
+                    if event[2] == "L" and self.reactor_config["coolant"]["MCP"]["L"] != 1:
+                        self.reactor_config["coolant"]["MCP"]["L"] -= 1
+                        pass
+                    elif event[2] == "R" and self.reactor_config["coolant"]["MCP"]["R"] != 1:
+                        self.reactor_config["coolant"]["MCP"]["R"] -= 1
+                        pass
+                #update 2 gauges
+                window[("MCP", "L", "count")].update(self.reactor_config["coolant"]["MCP"]["L"])
+                window[("MCP", "R", "count")].update(self.reactor_config["coolant"]["MCP"]["R"])
+                #update element
                 pass
             # if event == "Configure":
             #     window["colwrapper"].Widget.configure(
