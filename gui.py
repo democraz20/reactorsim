@@ -17,9 +17,9 @@ class guipanel:
         # populate control rods here
         rods_control = self.rod_control_maker(reactor_layout)
         # one day this will be cleaned up
-        layout = [
-            [sg.Menu(menu_def)],
-            [
+        
+
+        left1 = [
                 sg.Column(
                     [rods_control],
                     key="controlrodswrapper",
@@ -28,8 +28,8 @@ class guipanel:
                     expand_x=True,
                     expand_y=True,
                 )
-            ],
-            [
+            ]
+        left2 = [
                 # sg.Column(
                 #     [
                 # [
@@ -132,25 +132,44 @@ class guipanel:
                 # ],
                 #     ]
                 # )
+            ]
+        t = [left1, left2]
+        leftcol = sg.Column(t)
+        a = [[sg.Text("Hello")]]
+        rightcol = sg.Column(a)
+        # leftcol = [sg.Column([left1, left2])]
+        # layout = [
+        #     [sg.Menu(menu_def)],
+        #     left1,
+        #     left2
+        # ]
+        layout = [
+            [sg.Menu(menu_def)],
+            [
+                sg.Pane([leftcol, rightcol],
+                    orientation="horizontal",
+                    key="panewrapper"
+                    # size=(90, 20),
+                )
             ],
         ]
-
         # column wrapper
 
         # main layout passed
 
-        self.layout = [
-            [
-                sg.Column(
-                    layout,
-                    scrollable=True,
-                    vertical_scroll_only=False,
-                    key="colwrapper",
-                    expand_x=True,
-                    expand_y=True,
-                )
-            ]
-        ]
+        # self.layout = [
+        #     [
+        #         sg.Column(
+        #             layout,
+        #             scrollable=True,
+        #             vertical_scroll_only=False,
+        #             key="colwrapper",
+        #             expand_x=True,
+        #             expand_y=True,
+        #         )
+        #     ]
+        # ]
+        self.layout = layout
 
         self.selected: list[int] = []
 
@@ -223,7 +242,7 @@ class guipanel:
         window = sg.Window(
             "RBMK control panel", self.layout, resizable=True, finalize=True
         )
-
+        window.set_size((800,600))
         window.bind("<Configure>", "-window-resized-")
         # in-function setups
         # populate square buttons
@@ -275,7 +294,10 @@ class guipanel:
             if event == "-window-resized-":
                 # new_size = window.size
                 # print(f"Window was resized to: {new_sizeeeeee}")
-                window["controlrodswrapper"].set_size(((window.size[0] - 50) / 2, 250))
+                # window["controlrodswrapper"].set_size(((window.size[0] - 50) / 2, 250))
+                window["panewrapper"].set_size((window.size[0], window.size[1]-50))
+                # window["colwrapper"].set_size((window.size[0]-50, window.size[1]-50))
+
                 # window.refresh()
             elif event[0] == "ctrlrodbtn":
                 if (
