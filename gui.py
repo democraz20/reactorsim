@@ -1,6 +1,3 @@
-import operator
-
-
 import FreeSimpleGUI as sg
 
 import tkinter as tk
@@ -133,10 +130,10 @@ class guipanel:
                 #     ]
                 # )
             ]
-        t = [left1, left2]
-        leftcol = sg.Column(t)
-        a = [[sg.Text("Hello")]]
-        rightcol = sg.Column(a)
+        leftcol = sg.Column([left1,left2])
+        rightcol = sg.Column(
+            [[sg.Output(size=(60, 10), key="SKALAout", expand_x=True, expand_y=True)]]
+        )
         # leftcol = [sg.Column([left1, left2])]
         # layout = [
         #     [sg.Menu(menu_def)],
@@ -237,13 +234,15 @@ class guipanel:
 
     def start_control_panel(self):
         # sg.set_options(element_padding=(0,0))
-        print(self.layout)
+        
+        # print(self.layout)
 
         window = sg.Window(
             "RBMK control panel", self.layout, resizable=True, finalize=True
         )
         window.set_size((800,600))
         window.bind("<Configure>", "-window-resized-")
+        window["SKALAout"].Widget.bind("<Key>", lambda e: "break")
         # in-function setups
         # populate square buttons
 
@@ -262,7 +261,7 @@ class guipanel:
             ("MCP", "increase", "R"),
             ("MCP", "decrease", "R"),
         ]
-        print(btnr)
+        # print(btnr)
         for i in btnr:
             btn = window[i].Widget
             img = tk.PhotoImage(width=1, height=1)
