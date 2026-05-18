@@ -2,6 +2,8 @@ import FreeSimpleGUI as sg
 
 import tkinter as tk
 
+import time
+import threading
 
 class guipanel:
     def __init__(self, reactor_layout, reactor_config):
@@ -132,7 +134,19 @@ class guipanel:
             ]
         leftcol = sg.Column([left1,left2])
         rightcol = sg.Column(
-            [[sg.Output(size=(60, 10), key="SKALAout", expand_x=True, expand_y=True)]]
+            # [[sg.Output(size=(60, 10), key="SKALAout", expand_x=True, expand_y=True, reroute_stdout=False)]]
+            [
+                [
+                    sg.Multiline(
+                        size=(60, 10),
+                        key="SKALAout",
+                        expand_x=True,
+                        expand_y=True,
+                        autoscroll=True,
+                        reroute_stdout=False,
+                    )
+                ]
+            ]
         )
         # leftcol = [sg.Column([left1, left2])]
         # layout = [
@@ -232,18 +246,22 @@ class guipanel:
     #     [sg.ProgressBar(100,key="p", orientation="v", size=(10, 20))]
     #     ]
 
-    def start_control_panel(self):
-        # sg.set_options(element_padding=(0,0))
-        
-        # print(self.layout)
-
+    def start_control_panel(self, skala, init):
         window = sg.Window(
             "RBMK control panel", self.layout, resizable=True, finalize=True
         )
+
+        #give skala the window
+        skala.set_window(window)
+        sg.cprint_set_output_destination(window, "SKALAout")
+        # sg.set_options(element_padding=(0,0))
+        # skala.SKALA.set_window = window
+        # print(self.layout)
+
         window.set_size((800,600))
         window.bind("<Configure>", "-window-resized-")
         window["SKALAout"].Widget.bind("<Key>", lambda e: "break")
-        # in-function setups
+        # in-function setups  
         # populate square buttons
 
         BTNSIZE = 60
@@ -365,6 +383,19 @@ class guipanel:
                 window[("MCP", "L", "count")].update(self.reactor_config["coolant"]["MCP"]["L"])
                 window[("MCP", "R", "count")].update(self.reactor_config["coolant"]["MCP"]["R"])
                 #update element
+                pass
+            elif event[0] == "OUT":
+                print("called print")
+                d=values[event]
+                sg.cprint(
+                    d["text"],
+                    text_color=d.get("text_color"),
+                    background_color=d.get("background_color"),
+                    colors=d.get("colors"),
+                    end=d.get("end", "\n"),
+                    # cprint_key="SKALAout",
+                    window=window,
+                )
                 pass
             # if event == "Configure":
             #     window["colwrapper"].Widget.configure(

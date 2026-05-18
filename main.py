@@ -6,6 +6,7 @@ import FreeSimpleGUI as sg
 
 import gui
 import init
+import skala
 
 def reactor():
     pass
@@ -24,6 +25,12 @@ if __name__ == "__main__":
     sg.theme_global(THEME)
 
     controlpanel = gui.guipanel(reactor.get_layout(), reactor.get_config())
-    print("starting thread")
-    g = threading.Thread(target=controlpanel.start_control_panel())
+    print("Test")
+    skala = skala.SKALA()
+    g = threading.Thread(target=controlpanel.start_control_panel, args=(skala, reactor))
+    s = threading.Thread(target=skala.test)
+
     g.start()
+    print("started gui")
+    s.start()
+    print("started SKALA")
