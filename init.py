@@ -1,8 +1,9 @@
 #2 parts, variables to calibrate and reactor layout
 import json
+from ursina import *
 
 
-class Reactor:
+class Config:
     def __init__(self, reactor_cfg_path):
         config = ""
         with open(reactor_cfg_path) as f: config = f.read()
@@ -30,8 +31,9 @@ class Reactor:
             print("\nMissing entries:")
             for entry in range(len(missing)):
                 print(f"- {missing[entry][0]} missing : replaced with {missing[entry][1]}")
-
+        
         return
+
 
     def get_config(self):
         return self.config

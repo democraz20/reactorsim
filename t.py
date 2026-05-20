@@ -1,33 +1,41 @@
-import FreeSimpleGUI as sg
+import pygame 
+pygame.init() 
 
-# Alias for convenience
-cprint = sg.cprint
+win = pygame.display.set_mode((500, 500)) 
+pygame.display.set_caption("Moving rectangle") 
 
-# 1. Define the layout
-layout = [
-    [sg.Output(size=(60, 10), key='-OUTPUT-')],  # The output area
-    [sg.Button('Print Colored Text'), sg.Button('Exit')]
-]
+x = 200
+y = 200
 
-# 2. Create the window
-window = sg.Window('Colored Output Example', layout, finalize=True)
+width = 20
+height = 20
 
-# 3. MAKE THE OUTPUT ELEMENT READ-ONLY
-#    Bind the "<Key>" event to a function that immediately "breaks",
-#    preventing any key presses from modifying the text.
-window['-OUTPUT-'].Widget.bind("<Key>", lambda e: "break")
+vel = 10
+run = True
 
-# 4. Event loop
-while True:
-    event, values = window.read()
-    
-    if event in (sg.WIN_CLOSED, 'Exit'):
-        break
-        
-    elif event == 'Print Colored Text':
-        # Print in various colors
-        cprint('This is white text on a green background', c='white on green')
-        cprint('This is red text on a yellow background', c='red on yellow')
-        cprint('This is just blue text', text_color='blue')
+# infinite loop 
+while run: 
+	pygame.time.delay(10) 
+	
+	for event in pygame.event.get(): 
+		if event.type == pygame.QUIT: 
+			run = False
+	keys = pygame.key.get_pressed() 
+	
+	if keys[pygame.K_LEFT] and x>0: 
+		x -= vel 
+		
+	if keys[pygame.K_RIGHT] and x<500-width: 
+		x += vel 
+		
+	if keys[pygame.K_UP] and y>0: 
+		y -= vel 
+		
+	if keys[pygame.K_DOWN] and y<500-height: 
+		y += vel 
+		
+	win.fill((0, 0, 0)) 
+	pygame.draw.rect(win, (255, 0, 0), (x, y, width, height)) 
+	pygame.display.update() 
 
-window.close()
+pygame.quit()

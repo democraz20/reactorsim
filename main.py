@@ -1,7 +1,8 @@
 import threading
 import sys
+import time
+import multiprocessing
 
-import pygame
 import FreeSimpleGUI as sg
 
 import gui
@@ -16,21 +17,35 @@ def SKALAout():
     pass
 if __name__ == "__main__":
 
+    multiprocessing.set_start_method('spawn', force=True)
     #parse reactor layout data
-    reactor = init.Reactor("reactorRBMK.json")
+    config = init.Config("reactorRBMK.json")
     #pass control rods layout
     THEME="DarkGrey11"
     # sg.theme_previewer()
     sg.theme(THEME)
     sg.theme_global(THEME)
 
-    controlpanel = gui.guipanel(reactor.get_layout(), reactor.get_config())
+    controlpanel = gui.guipanel(config.get_layout(), config.get_config())
     print("Test")
     skala = skala.SKALA()
-    g = threading.Thread(target=controlpanel.start_control_panel, args=(skala, reactor))
-    s = threading.Thread(target=skala.test)
+    g = threading.Thread(target=controlpanel.start_control_panel, args=(skala, config))
+    s = threading.Thread(target=skala.test, daemon=True)
 
     g.start()
     print("started gui")
     s.start()
     print("started SKALA")
+
+    print("Waiting for GUI and SKALA ", end="")
+    #wait until init and gui is ready
+    while not controlpanel.READY and not skala.READY:
+        print(".", end="")
+        time.sleep(0.05)
+    print("\nGUI and SKALA is READY !\nStarting Pygame")
+
+    multiprocessing.freeze_support()
+    #any changes made from gui are sent as queue
+    r = multiprocessing.Process(target=reactor.start_reactor, name="reactor")
+    r.start()
+    print("started pygame thread")

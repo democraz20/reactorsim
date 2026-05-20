@@ -7,6 +7,8 @@ import threading
 
 class guipanel:
     def __init__(self, reactor_layout, reactor_config):
+
+        self.READY = False
         menu_def = [
             ["File", ["Open", "Save", "Preference", "Exit"]],
             ["Help", ["Documentation"]],
@@ -17,7 +19,6 @@ class guipanel:
         rods_control = self.rod_control_maker(reactor_layout)
         # one day this will be cleaned up
         
-
         left1 = [
                 sg.Column(
                     [rods_control],
@@ -144,6 +145,7 @@ class guipanel:
                         expand_y=True,
                         autoscroll=True,
                         reroute_stdout=False,
+                        font=("Consolas", 12)
                     )
                 ]
             ]
@@ -303,7 +305,14 @@ class guipanel:
         for i in filter(lambda i: i["type"] == "control", self.reactor_layout):
             window[("targetgauge", i["id"])].update(i["target"])
 
+
+        #window is ready
+        self.READY = True
+
         while True:
+            ################################
+            # any events are noted and sent as queue to reactor
+            ################################
             event, values = window.read()
 
             if event == sg.WIN_CLOSED or event == "Exit":
@@ -331,6 +340,7 @@ class guipanel:
                     window[event].update(button_color=sg.theme_button_color())
                 pass
 
+            #might rehaul any events that made changes to config baked in the events structure
             elif event[0] == "ctrl":
                 for i in self.selected:
                     if self.reactor_layout[i - 1]["type"] == "control":
@@ -385,7 +395,6 @@ class guipanel:
                 #update element
                 pass
             elif event[0] == "OUT":
-                print("called print")
                 d=values[event]
                 sg.cprint(
                     d["text"],
