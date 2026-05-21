@@ -1,99 +1,215 @@
 import multiprocessing
+from queue import Empty
 
-def run_game():
+PAN_SPEED  = 5.0    # world-units per second (keyboard)
+ZOOM_SPEED = 2.0    # fov-units per scroll tick
+FOV_MIN    = 2.0    # maximum zoom-in
+FOV_MAX    = 40.0   # maximum zoom-out
+RESET_POS  = (0, 0, -10)
+RESET_FOV  = 10.0
+
+def run_game(g_r_que):
     import ursina
+    from ursina import (
+        Ursina, Entity, Text,
+        camera, color,
+        held_keys, application,
+        Vec2, Vec3, time,
+        window
+    )
 
-    # Game inherits from Entity so Ursina calls its input/update methods
     class Game(ursina.Entity):
-        def __init__(self):
+
+        def __init__(self, queue):
             super().__init__()
-            self.app = ursina.Ursina(borderless=False)
 
-            # 2D orthographic camera
-            ursina.camera.orthographic = True
-            ursina.camera.fov = 5          # zoom level (smaller = more zoomed in)
-            ursina.camera.position = (0, 0, -10)   # default position
+            self.queue = queue
 
+            # ── Camera ───────────────────────────────────────────────────────
+            camera.orthographic = True
+            camera.fov          = RESET_FOV
+            camera.position     = Vec3(*RESET_POS)
+            camera.rotation     = Vec3(0, 0, 0)
+
+            # ── Scene ────────────────────────────────────────────────────────
             # Red square
-            self.red_square = ursina.Entity(
-                model='quad',
-                color=ursina.color.red,
-                scale=1,
-                position=(0, 0)
+            # Entity(
+            #     model    = "quad",
+            #     color    = color.red,
+            #     scale    = Vec3(2, 2, 1),
+            #     position = Vec3(0, 0, 0),
+            # )
+
+            # HUD
+            Text(
+                text     = "WASD: pan   Scroll: zoom   R: reset   Q: quit",
+                scale    = 0.8,
+                origin   = (0, 0),
+                position = Vec2(0, -0.46),
+                color    = color.light_gray,
             )
 
-            ursina.window.color = ursina.color.black
+            #reactor
+            self.reactor_height = 0
+            self.reactor_width = 0
 
-            # Zoom controls
-            self.zoom_speed = 0.2
-            self.min_zoom = 1
-            self.max_zoom = 15
+        def _request_quit(self):
+            #Show the confirmation dialog instead of quitting immediately
+            self._quit_dialog.show()
 
-            # Pan controls (drag)
-            self.dragging = False
-            self.drag_start_pos = (0, 0)
-
-            # Instruction text
-            self.instruction_text = ursina.Text(
-                text='Zoom: wheel / +/- | Pan: right-drag or arrow keys',
-                position=(-0.85, 0.45),
-                origin=(-0.5, 0),
-                scale=1.5
-            )
-
-        def input(self, key):
-            # ---- ZOOM ----
-            if key == 'scroll up':
-                ursina.camera.fov -= self.zoom_speed
-            elif key == 'scroll down':
-                ursina.camera.fov += self.zoom_speed
-            elif key == '+':
-                ursina.camera.fov -= self.zoom_speed
-            elif key == '-':
-                ursina.camera.fov += self.zoom_speed
-            ursina.camera.fov = max(self.min_zoom, min(self.max_zoom, ursina.camera.fov))
-
-            # ---- PAN (arrow keys) ----
-            pan_speed = 0.5
-            if key == 'right arrow':
-                ursina.camera.x += pan_speed
-            if key == 'left arrow':
-                ursina.camera.x -= pan_speed
-            if key == 'up arrow':
-                ursina.camera.y += pan_speed
-            if key == 'down arrow':
-                ursina.camera.y -= pan_speed
-
-            # ---- PAN (right mouse drag) ----
-            if key == 'right mouse down':
-                self.dragging = True
-                self.drag_start_pos = (ursina.mouse.x, ursina.mouse.y)
-            if key == 'right mouse up':
-                self.dragging = False
+        def _reset(self):
+            if self.reactor_height == 0 and self.reactor_width == 0:
+                camera.position = Vec3(*RESET_POS)
+                camera.fov      = RESET_FOV
+            else:
+                camera.position = Vec3(self.reactor_width/2, self.reactor_height/2, -10)
+                camera.fov = 20
 
         def update(self):
-            # Handle dragging (panning while right button held)
-            if self.dragging and ursina.mouse.right:
-                # Convert screen delta to world delta (account for zoom)
-                dx = ursina.mouse.x - self.drag_start_pos[0]
-                dy = ursina.mouse.y - self.drag_start_pos[1]
-                # Scale by camera FOV to keep pan speed independent of zoom
-                ursina.camera.x -= dx * (ursina.camera.fov / 5)
-                ursina.camera.y -= dy * (ursina.camera.fov / 5)
-                self.drag_start_pos = (ursina.mouse.x, ursina.mouse.y)
+            #runs every frame
+            try:
+                item = self.queue.get(block=False)
+                self.create_reactor(item["layout"])
+            except Empty:
+                pass
+            dt = time.dt
 
-            # Update UI text
-            self.instruction_text.text = f'Zoom: {ursina.camera.fov:.1f} | Camera: ({ursina.camera.x:.1f}, {ursina.camera.y:.1f})'
+            # Keyboard pan — speed proportional to fov for consistent feel
+            speed = PAN_SPEED * (camera.fov / RESET_FOV)
+            dx = dy = 0
+            if held_keys["d"] or held_keys["right arrow"]: dx += 1
+            if held_keys["a"] or held_keys["left arrow"]:  dx -= 1
+            if held_keys["w"] or held_keys["up arrow"]:    dy += 1
+            if held_keys["s"] or held_keys["down arrow"]:  dy -= 1
+            camera.x += dx * speed * dt
+            camera.y += dy * speed * dt
 
-        def run(self):
-            self.app.run()
+            # Reset
+            if held_keys["r"]:
+                self._reset()
 
-    game = Game()
-    game.run()
+        # Input events
 
-if __name__ == '__main__':
-    multiprocessing.set_start_method('spawn', force=True)
-    game_process = multiprocessing.Process(target=run_game)
-    game_process.start()
-    print("Game running in separate process. Main process free.")
-    game_process.join()   # wait for game to close (remove if you want non‑blocking)
+        def input(self, key):
+            if key == "scroll up":
+                camera.fov = max(FOV_MIN, camera.fov - ZOOM_SPEED)
+            if key == "scroll down":
+                camera.fov = min(FOV_MAX, camera.fov + ZOOM_SPEED)
+
+            if key in ("q", "escape"):
+                print("request quit")
+                self.on_exit()
+
+        def on_exit(self):
+            print("trying to exit")
+            application.quit()
+
+        def create_reactor(self, layout):
+            rod_index = 0
+            rod_spacing = 0.1
+            rod_pos_offset = 0
+
+            fuel_height = 7
+            fuel_spacing = 0.1
+
+            controllable_rods = []
+            graphite_height = 7
+            boron_height = 4
+
+            #calculate rod height in advance in consideration of offset
+            rod_height = (1*fuel_height) + (fuel_spacing*fuel_height) - fuel_spacing
+            self.reactor_height = rod_height
+            self.reactor_width = (1*len(layout)) + (rod_spacing*len(layout))
+            for rod in layout:
+                #create fuel
+                if rod["type"] == "fuel":
+                    fuel_offset = 0
+                    for b in range(fuel_height):
+                        Entity(
+                            model="quad",
+                            color = color.rgb32(181, 181, 181),
+                            scale = Vec2(1, 1),
+                            position = Vec2(rod_pos_offset,fuel_offset)
+                        )
+                        Entity(
+                            model="circle",
+                            color = color.rgb32(102, 102, 102),
+                            scale = Vec2(0.5, 0.5),
+                            position = Vec2(rod_pos_offset,fuel_offset),
+                            z=-0.01
+                        )
+                        fuel_offset += 1 + fuel_spacing
+                        pass
+                elif rod["type"] == "control":
+                    #background
+                    Entity(
+                        model="quad",
+                        color = color.rgb32(87, 87, 87),
+                        origin = (0, -0.5),
+                        scale = Vec2(1, rod_height),
+                        position = Vec2(rod_pos_offset, -0.5), #-0.5 is offset to pull down
+                        z=1
+                    )
+                    #movable rods
+                    parent = Entity(position = Vec2(rod_pos_offset, self.reactor_height/2))
+                    boron_rod = Entity(
+                        parent = parent,
+                        model = "quad",
+                        color = color.rgb32(33, 33, 33),
+                        scale = Vec2(0.5, boron_height), #rod is smaller than reactor
+                        position = Vec2(0, -0.5),
+                        # depth=-2
+                        z=-0.1
+                    )
+                    #wireframe outline
+                    Entity(
+                        parent = boron_rod,
+                        model = "wireframe_quad",
+                        color = color.rgb32(196, 196, 0),
+                        scale = Vec2(1, 1), #rod is smaller than reactor
+                        # depth=-2
+                        z=-0.2
+                    )
+                    #graphite rods
+                    graphite_rod = Entity(
+                        parent = parent,
+                        model = "quad",
+                        color = color.rgb32(13, 13, 13),
+                        scale = Vec2(0.7, graphite_height), #rod is smaller than reactor
+                        position = Vec2(0, -graphite_height),
+                        z=0.1
+                    )
+                    #wireframe outline
+                    Entity(
+                        parent = graphite_rod,
+                        model = "wireframe_quad",
+                        color = color.rgb32(179, 179, 179),
+                        scale = Vec2(1, 1), #rod is smaller than reactor
+                        # depth=-2
+                        z=-0.2
+                    )
+                    #metal rod
+                    Entity(
+                        parent = parent,
+                        model = "quad",
+                        color = color.black,
+                        scale = Vec2(0.1, self.reactor_height+3), #redo this
+                        position=Vec2(0, -0.5),
+                        z=-0.1
+                    )
+                rod_index += 1
+                rod_pos_offset += 1 + rod_spacing
+            pass
+        
+
+    #Bootstrap
+    app = Ursina(title="RBMK", borderless=False)
+    game = Game(queue=g_r_que) 
+
+    window.cog_button.enabled = False
+    window.exit_button.enabled = False
+    
+    application.base.win.setCloseRequestEvent("window-close-request")
+    application.base.accept("window-close-request", game.on_exit)
+
+    app.run()

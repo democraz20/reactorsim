@@ -8,6 +8,7 @@ import FreeSimpleGUI as sg
 import gui
 import init
 import skala
+from reactor import run_game
 
 def reactor():
     pass
@@ -29,7 +30,12 @@ if __name__ == "__main__":
     controlpanel = gui.guipanel(config.get_layout(), config.get_config())
     print("Test")
     skala = skala.SKALA()
-    g = threading.Thread(target=controlpanel.start_control_panel, args=(skala, config))
+
+    #create the queues
+    #gui --> reactor queue gui sends data to the reactor
+    g_r_que = multiprocessing.Queue() 
+
+    g = threading.Thread(target=controlpanel.start_control_panel, args=(skala, config, g_r_que))
     s = threading.Thread(target=skala.test, daemon=True)
 
     g.start()
@@ -44,8 +50,16 @@ if __name__ == "__main__":
         time.sleep(0.05)
     print("\nGUI and SKALA is READY !\nStarting Pygame")
 
-    multiprocessing.freeze_support()
     #any changes made from gui are sent as queue
-    r = multiprocessing.Process(target=reactor.start_reactor, name="reactor")
-    r.start()
+    # r = multiprocessing.Process(target=reactor.start_reactor, name="reactor")
+    # r.start()
+    multiprocessing.freeze_support()
+    multiprocessing.set_start_method("spawn", force=True)
+
+    game_process = multiprocessing.Process(target=run_game, args=(g_r_que,))
+    game_process.start()
     print("started pygame thread")
+    print("Game running in separate process. Main process free.")
+
+    #all closes at the same time
+    game_process.join()

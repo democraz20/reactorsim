@@ -3,7 +3,7 @@ import FreeSimpleGUI as sg
 import tkinter as tk
 
 import time
-import threading
+import multiprocessing
 
 class guipanel:
     def __init__(self, reactor_layout, reactor_config):
@@ -42,14 +42,14 @@ class guipanel:
                                     [
                                         sg.Button(
                                             chr(9650),
-                                            key=("ctrl", "extract"),
+                                            key=("update", "ctrl", "extract"),
                                             font=("Arial", 20),
                                         )
                                     ],
                                     [
                                         sg.Button(
                                             chr(9660),
-                                            key=("ctrl", "insert"),
+                                            key=("update", "ctrl", "insert"),
                                             font=("Arial", 20),
                                         )
                                     ],
@@ -79,7 +79,7 @@ class guipanel:
                                     [
                                         sg.Button(
                                             chr(9650),
-                                            key=("MCP", "increase", "L"),
+                                            key=("update", "MCP", "increase", "L"),
                                             font=("Arial", 20),
                                             pad=(5, (7, 5)),
                                         )
@@ -87,7 +87,7 @@ class guipanel:
                                     [
                                         sg.Button(
                                             chr(9660),
-                                            key=("MCP", "decrease", "L"), #operation before sides
+                                            key=("update", "MCP", "decrease", "L"), #operation before sides
                                             #because operation code is more complex
                                             font=("Arial", 20),
                                         )
@@ -113,14 +113,14 @@ class guipanel:
                                     [
                                         sg.Button(
                                             chr(9650),
-                                            key=("MCP", "increase", "R"),
+                                            key=("update", "MCP", "increase", "R"),
                                             font=("Arial", 20),
                                         )
                                     ],
                                     [
                                         sg.Button(
                                             chr(9660),
-                                            key=("MCP", "decrease", "R"),
+                                            key=("update", "MCP", "decrease", "R"),
                                             font=("Arial", 20),
                                         )
                                     ],
@@ -248,7 +248,7 @@ class guipanel:
     #     [sg.ProgressBar(100,key="p", orientation="v", size=(10, 20))]
     #     ]
 
-    def start_control_panel(self, skala, init):
+    def start_control_panel(self, skala, init, g_r_que: multiprocessing.Queue):
         window = sg.Window(
             "RBMK control panel", self.layout, resizable=True, finalize=True
         )
@@ -274,12 +274,12 @@ class guipanel:
         ]
         # btnr.append([("ctrl", "insert"), ("ctrl", "extract"), ("MCP", "increase"), ("MCP", "decrease")])
         btnr[0:0] = [
-            ("ctrl", "insert"),
-            ("ctrl", "extract"),
-            ("MCP", "increase", "L"),
-            ("MCP", "decrease", "L"),
-            ("MCP", "increase", "R"),
-            ("MCP", "decrease", "R"),
+            ("update", "ctrl", "insert"),
+            ("update", "ctrl", "extract"),
+            ("update", "MCP", "increase", "L"),
+            ("update", "MCP", "decrease", "L"),
+            ("update", "MCP", "increase", "R"),
+            ("update", "MCP", "decrease", "R"),
         ]
         # print(btnr)
         for i in btnr:
@@ -308,6 +308,12 @@ class guipanel:
 
         #window is ready
         self.READY = True
+        g_r_que.put(
+            {
+                "layout": self.reactor_layout,
+                "config": self.reactor_config
+            }
+        )
 
         while True:
             ################################
@@ -317,7 +323,7 @@ class guipanel:
 
             if event == sg.WIN_CLOSED or event == "Exit":
                 break
-            if event == "-window-resized-":
+            elif event == "-window-resized-":
                 # new_size = window.size
                 # print(f"Window was resized to: {new_sizeeeeee}")
                 # window["controlrodswrapper"].set_size(((window.size[0] - 50) / 2, 250))
@@ -338,62 +344,67 @@ class guipanel:
                     self.selected.remove(event[1])
                     print(f"Selected control rods: {self.selected}")
                     window[event].update(button_color=sg.theme_button_color())
-                pass
+
+            elif event[0] == "update": #call update to reactor each time
+                if event[1] == "ctrl":
+                    for i in self.selected:
+                        if self.reactor_layout[i - 1]["type"] == "control":
+                            if event[2] == "insert":  # change this
+                                self.reactor_layout[i - 1]["target"] = (
+                                    self.reactor_layout[i - 1].get("target", 0)
+                                    + values["adjustctrlslider"]
+                                )
+
+                                if self.reactor_layout[i - 1]["target"] > 100:
+                                    self.reactor_layout[i - 1]["target"] = 100
+
+                            elif event[2] == "extract":
+                                self.reactor_layout[i - 1]["target"] = (
+                                    self.reactor_layout[i - 1].get("target", 0)
+                                    - values["adjustctrlslider"]
+                                )
+
+                                if self.reactor_layout[i - 1]["target"] < 0:
+                                    self.reactor_layout[i - 1]["target"] = 0
+
+                            # print(f"Control rod {i} position: {self.reactor_layout[i-1]['position']}")
+
+                            # update gauge
+
+                            window[("targetgauge", i)].update(
+                                self.reactor_layout[i - 1]["target"]
+                            )
+
+                            pass
+                    # v = event[1](original_value, 10)
+                    # i will regret this later
+
+                elif event[1] == "MCP":
+                    if event[2] == "increase":
+                        if event[3] == "L" and self.reactor_config["coolant"]["MCP"]["L"] != self.reactor_config["coolant"]["MCP"]["max"]:
+                            self.reactor_config["coolant"]["MCP"]["L"] += 1
+                            pass
+                        elif event[3] == "R" and self.reactor_config["coolant"]["MCP"]["R"] != self.reactor_config["coolant"]["MCP"]["max"]:
+                            self.reactor_config["coolant"]["MCP"]["R"] += 1
+                            pass
+                    elif event[2] == "decrease":
+                        if event[3] == "L" and self.reactor_config["coolant"]["MCP"]["L"] != 1:
+                            self.reactor_config["coolant"]["MCP"]["L"] -= 1
+                            pass
+                        elif event[3] == "R" and self.reactor_config["coolant"]["MCP"]["R"] != 1:
+                            self.reactor_config["coolant"]["MCP"]["R"] -= 1
+                            pass
+                    #update 2 gauges
+                    window[("MCP", "L", "count")].update(self.reactor_config["coolant"]["MCP"]["L"])
+                    window[("MCP", "R", "count")].update(self.reactor_config["coolant"]["MCP"]["R"])
+                    #update element
+                    pass
+                #update after clauses are done make sure there's no early returns
+                #gui send to reactor -> reactor sends to skala -> skala sends back updates to gui
+
 
             #might rehaul any events that made changes to config baked in the events structure
-            elif event[0] == "ctrl":
-                for i in self.selected:
-                    if self.reactor_layout[i - 1]["type"] == "control":
-                        if event[1] == "insert":  # change this
-                            self.reactor_layout[i - 1]["target"] = (
-                                self.reactor_layout[i - 1].get("target", 0)
-                                + values["adjustctrlslider"]
-                            )
-
-                            if self.reactor_layout[i - 1]["target"] > 100:
-                                self.reactor_layout[i - 1]["target"] = 100
-
-                        elif event[1] == "extract":
-                            self.reactor_layout[i - 1]["target"] = (
-                                self.reactor_layout[i - 1].get("target", 0)
-                                - values["adjustctrlslider"]
-                            )
-
-                            if self.reactor_layout[i - 1]["target"] < 0:
-                                self.reactor_layout[i - 1]["target"] = 0
-
-                        # print(f"Control rod {i} position: {self.reactor_layout[i-1]['position']}")
-
-                        # update gauge
-
-                        window[("targetgauge", i)].update(
-                            self.reactor_layout[i - 1]["target"]
-                        )
-
-                        pass
-                # v = event[1](original_value, 10)
-                # i will regret this later
-                pass
-            elif event[0] == "MCP":
-                if event[1] == "increase":
-                    if event[2] == "L" and self.reactor_config["coolant"]["MCP"]["L"] != self.reactor_config["coolant"]["MCP"]["max"]:
-                        self.reactor_config["coolant"]["MCP"]["L"] += 1
-                        pass
-                    elif event[2] == "R" and self.reactor_config["coolant"]["MCP"]["R"] != self.reactor_config["coolant"]["MCP"]["max"]:
-                        self.reactor_config["coolant"]["MCP"]["R"] += 1
-                        pass
-                elif event[1] == "decrease":
-                    if event[2] == "L" and self.reactor_config["coolant"]["MCP"]["L"] != 1:
-                        self.reactor_config["coolant"]["MCP"]["L"] -= 1
-                        pass
-                    elif event[2] == "R" and self.reactor_config["coolant"]["MCP"]["R"] != 1:
-                        self.reactor_config["coolant"]["MCP"]["R"] -= 1
-                        pass
-                #update 2 gauges
-                window[("MCP", "L", "count")].update(self.reactor_config["coolant"]["MCP"]["L"])
-                window[("MCP", "R", "count")].update(self.reactor_config["coolant"]["MCP"]["R"])
-                #update element
-                pass
+            #printing to output
             elif event[0] == "OUT":
                 d=values[event]
                 sg.cprint(
