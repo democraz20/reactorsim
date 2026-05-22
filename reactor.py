@@ -69,7 +69,13 @@ def run_game(g_r_que):
             #runs every frame
             try:
                 item = self.queue.get(block=False)
-                self.create_reactor(item["layout"])
+                if item["cmd"] == "create":
+                    self.create_reactor(item["data"]["layout"])
+                elif item["cmd"] == "update":
+                    self.update_config(item["data"]["config"])
+                    self.update_reactor(item["data"]["layout"])
+                    pass
+                    
             except Empty:
                 pass
             dt = time.dt
@@ -104,22 +110,40 @@ def run_game(g_r_que):
             print("trying to exit")
             application.quit()
 
+        def update_config(self, config):
+            pass
+
+        def update_reactor(self, layout):
+            #needs a retaining layout data
+            self.reactor_layout = layout
+            for r in self.controllable_rods:
+                print(r.id)
+                
+                pass
+            pass
+
         def create_reactor(self, layout):
             rod_index = 0
             rod_spacing = 0.1
             rod_pos_offset = 0
 
-            fuel_height = 7
+            fuel_height = 12
             fuel_spacing = 0.1
 
-            controllable_rods = []
-            graphite_height = 7
-            boron_height = 4
+            self.controllable_rods = []
+
+            graphite_height = 10
+            graphite_height_offset = graphite_height+(graphite_height*fuel_spacing)-fuel_spacing
+            boron_height = 8
+            boron_height_offset = boron_height+(boron_height*fuel_spacing)-fuel_spacing
+
+            #steps are self.reactor_height /100
 
             #calculate rod height in advance in consideration of offset
             rod_height = (1*fuel_height) + (fuel_spacing*fuel_height) - fuel_spacing
             self.reactor_height = rod_height
             self.reactor_width = (1*len(layout)) + (rod_spacing*len(layout))
+            self.step = self.reactor_height/100
             for rod in layout:
                 #create fuel
                 if rod["type"] == "fuel":
@@ -150,53 +174,61 @@ def run_game(g_r_que):
                         position = Vec2(rod_pos_offset, -0.5), #-0.5 is offset to pull down
                         z=1
                     )
+
                     #movable rods
-                    parent = Entity(position = Vec2(rod_pos_offset, self.reactor_height/2))
+                    parent = Entity(position = Vec2(rod_pos_offset, (self.reactor_height/2)-0.5))
+                    parent.id = rod["id"]
                     boron_rod = Entity(
                         parent = parent,
                         model = "quad",
                         color = color.rgb32(33, 33, 33),
-                        scale = Vec2(0.5, boron_height), #rod is smaller than reactor
-                        position = Vec2(0, -0.5),
-                        # depth=-2
-                        z=-0.1
+                        scale = Vec2(0.5, boron_height_offset), #rod is smaller than reactor
+                        position = Vec2(0, 0),
+                        z=-0.2
                     )
+                    boron_rod.type = "boron"
                     #wireframe outline
                     Entity(
                         parent = boron_rod,
                         model = "wireframe_quad",
                         color = color.rgb32(196, 196, 0),
                         scale = Vec2(1, 1), #rod is smaller than reactor
-                        # depth=-2
-                        z=-0.2
+                        z=-0.3
                     )
                     #graphite rods
                     graphite_rod = Entity(
                         parent = parent,
                         model = "quad",
                         color = color.rgb32(13, 13, 13),
-                        scale = Vec2(0.7, graphite_height), #rod is smaller than reactor
-                        position = Vec2(0, -graphite_height),
-                        z=0.1
+                        # color = color.rgba(13, 13, 13, 0.5),
+                        origin = (0, 0.5),
+                        scale = Vec2(0.7, graphite_height_offset), #rod is smaller than reactor
+                        position = Vec2(0, -(self.reactor_height/2)),
+                        z=0.2
                     )
+                    graphite_rod.type = "graphite"
                     #wireframe outline
                     Entity(
                         parent = graphite_rod,
                         model = "wireframe_quad",
                         color = color.rgb32(179, 179, 179),
+                        origin = (0, 0.5),
                         scale = Vec2(1, 1), #rod is smaller than reactor
-                        # depth=-2
-                        z=-0.2
+                        z=-0.3
                     )
                     #metal rod
                     Entity(
                         parent = parent,
                         model = "quad",
                         color = color.black,
+                        origin = (0, -0.5),
                         scale = Vec2(0.1, self.reactor_height+3), #redo this
-                        position=Vec2(0, -0.5),
+                        position=Vec2(0, -(self.reactor_height/2)),
                         z=-0.1
                     )
+                    #set rod position from save file
+                    parent.y += rod["position"]*self.step
+                    self.controllable_rods.append(parent)
                 rod_index += 1
                 rod_pos_offset += 1 + rod_spacing
             pass

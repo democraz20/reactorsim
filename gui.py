@@ -191,13 +191,18 @@ class guipanel:
         return
 
     def rod_control_maker(self, layout: list):
+        
+        #rod game is x% inserted
+        #press up, target gauge goes down meaning less % of rod is inserted
+        #press down, target gauge goes up meaning more % of rod is inserted
+
         # if btnindex < 10:
         #     btnindex = f"0{btnindex}"
         l = []
         for i in layout:
             if i["type"] == "control":
                 # adds target gauge
-                i["target"] = 100  # all rods are start fully inserted
+                # i["target"] = 100  # all rods are start fully inserted
                 print(i)
                 btnindex = i["id"]
                 l.append(
@@ -302,16 +307,20 @@ class guipanel:
         # btn.config(image=img, compound="center", width=BTNSIZE, height=BTNSIZE)
         # btn._img = img
 
+        #setup layout according to save file
         for i in filter(lambda i: i["type"] == "control", self.reactor_layout):
-            window[("targetgauge", i["id"])].update(i["target"])
+            window[("targetgauge", i["id"])].update(i["target_pos"])
+            window[("selsyngauge", i["id"])].update(i["position"])
+
+
 
 
         #window is ready
         self.READY = True
         g_r_que.put(
             {
-                "layout": self.reactor_layout,
-                "config": self.reactor_config
+                "cmd": "create",
+                "data": {"layout": self.reactor_layout, "config": self.reactor_config},
             }
         )
 
@@ -349,30 +358,31 @@ class guipanel:
                 if event[1] == "ctrl":
                     for i in self.selected:
                         if self.reactor_layout[i - 1]["type"] == "control":
+                            # print(self.reactor_layout[i-1])
                             if event[2] == "insert":  # change this
-                                self.reactor_layout[i - 1]["target"] = (
-                                    self.reactor_layout[i - 1].get("target", 0)
+                                self.reactor_layout[i - 1]["target_pos"] = (
+                                    self.reactor_layout[i - 1].get("target_pos", 0)
                                     + values["adjustctrlslider"]
                                 )
 
-                                if self.reactor_layout[i - 1]["target"] > 100:
-                                    self.reactor_layout[i - 1]["target"] = 100
+                                if self.reactor_layout[i - 1]["target_pos"] > 100:
+                                    self.reactor_layout[i - 1]["target_pos"] = 100
 
                             elif event[2] == "extract":
-                                self.reactor_layout[i - 1]["target"] = (
-                                    self.reactor_layout[i - 1].get("target", 0)
+                                self.reactor_layout[i - 1]["target_pos"] = (
+                                    self.reactor_layout[i - 1].get("target_pos", 0)
                                     - values["adjustctrlslider"]
                                 )
 
-                                if self.reactor_layout[i - 1]["target"] < 0:
-                                    self.reactor_layout[i - 1]["target"] = 0
+                                if self.reactor_layout[i - 1]["target_pos"] < 0:
+                                    self.reactor_layout[i - 1]["target_pos"] = 0
 
                             # print(f"Control rod {i} position: {self.reactor_layout[i-1]['position']}")
 
                             # update gauge
 
                             window[("targetgauge", i)].update(
-                                self.reactor_layout[i - 1]["target"]
+                                self.reactor_layout[i - 1]["target_pos"]
                             )
 
                             pass
@@ -401,6 +411,13 @@ class guipanel:
                     pass
                 #update after clauses are done make sure there's no early returns
                 #gui send to reactor -> reactor sends to skala -> skala sends back updates to gui
+                #send update
+                g_r_que.put(
+                    {
+                        "cmd": "update",
+                        "data": {"layout": self.reactor_layout, "config": self.reactor_config},
+                    }
+                )
 
 
             #might rehaul any events that made changes to config baked in the events structure
