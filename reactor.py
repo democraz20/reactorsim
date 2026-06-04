@@ -1,4 +1,6 @@
 import multiprocessing
+import threading
+import math
 from queue import Empty
 
 PAN_SPEED  = 5.0    # world-units per second (keyboard)
@@ -52,6 +54,8 @@ def run_game(g_r_que):
             #reactor
             self.reactor_height = 0
             self.reactor_width = 0
+            self.rods_needs_update = False
+            self.rod_origin = 0
 
         def _request_quit(self):
             #Show the confirmation dialog instead of quitting immediately
@@ -94,6 +98,21 @@ def run_game(g_r_que):
             if held_keys["r"]:
                 self._reset()
 
+            for r in self.controllable_rods:
+                r.text_pos.text = f"y={r.world_y:.2f}"
+
+            #logic
+            if self.rods_needs_update and len(self.rods_to_move) != 0:
+                for r in self.rods_to_move:
+                    rod_entity = r[0]
+                    rod_config = r[1]
+                    a = 100-rod_config["target_pos"]
+                    target_world_pos = self.rod_origin+(abs(a)*self.step)
+                    # print(f"rod: {rod_config['id']}, {self.rod_origin}+({rod_config['target_pos']}*{self.step})")
+                    print(f"rod: {rod_config['id']} current : {rod_entity.y} target : {target_world_pos}")
+                    pass
+                pass
+
         # Input events
 
         def input(self, key):
@@ -116,11 +135,20 @@ def run_game(g_r_que):
         def update_reactor(self, layout):
             #needs a retaining layout data
             self.reactor_layout = layout
+            self.rods_to_move = []
+            lookup = {item["id"]: item for item in self.reactor_layout}
             for r in self.controllable_rods:
-                print(r.id)
-                
-                pass
+                rod = lookup.get(r.id)
+                if rod["position"] != rod["target_pos"]:
+                    self.rods_to_move.append([r, rod])
+                    #r is ursina entity, rod is json reactor_layout
+                    self.rods_needs_update = True
+                    pass
+
             pass
+            print(self.rods_needs_update)
+            print(self.rods_to_move)
+            #empty queue after
 
         def create_reactor(self, layout):
             rod_index = 0
@@ -143,7 +171,9 @@ def run_game(g_r_que):
             rod_height = (1*fuel_height) + (fuel_spacing*fuel_height) - fuel_spacing
             self.reactor_height = rod_height
             self.reactor_width = (1*len(layout)) + (rod_spacing*len(layout))
-            self.step = self.reactor_height/100
+            self.step = round(self.reactor_height/100, 2)
+            print(f"step value: {self.step}")
+            # self.step = self.reactor_height/100
             for rod in layout:
                 #create fuel
                 if rod["type"] == "fuel":
@@ -176,7 +206,17 @@ def run_game(g_r_que):
                     )
 
                     #movable rods
-                    parent = Entity(position = Vec2(rod_pos_offset, (self.reactor_height/2)-0.5))
+                    parent = Entity(position = (rod_pos_offset, (self.reactor_height/2)-0.5))
+                    self.reactor_height_offset = (self.reactor_height/2)-0.5
+                    parent.text_pos = Text(
+                        parent = parent,
+                        text = "Y=0.00",
+                        billboard=True,
+                        scale=5,
+                        color=color.red,
+                        origin=(0,0),
+                        z=-0.5
+                    )
                     parent.id = rod["id"]
                     boron_rod = Entity(
                         parent = parent,
@@ -227,7 +267,18 @@ def run_game(g_r_que):
                         z=-0.1
                     )
                     #set rod position from save file
-                    parent.y += rod["position"]*self.step
+                    # parent.y += rod["position"]*self.step
+                    parent.step_pos = rod["position"]
+                
+                    #before rod is manipulated
+                    self.rod_origin = parent.y
+
+                    #reset, 100% extracted
+                    parent.y += 100*self.step
+
+                    #insert by percent
+                    parent.y -= rod["position"]*self.step
+
                     self.controllable_rods.append(parent)
                 rod_index += 1
                 rod_pos_offset += 1 + rod_spacing

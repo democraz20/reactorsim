@@ -41,7 +41,7 @@
                     "type" : "control",
                     "control" : "manual",
                     "id" : 4,
-                    "target_pos" : 100,
+                    "target_pos" : 0,
                     "position" : 100
                 },
                 {
@@ -80,7 +80,7 @@
                     "control" : "manual",
                     "id" : 12,
                     "target_pos" : 100,
-                    "position" : 0
+                    "position" : 100
                 },
                 {
                     "type" : "fuel",
@@ -99,7 +99,7 @@
                     "control" : "manual",
                     "id" : 16,
                     "target_pos" : 100,
-                    "position" : 0
+                    "position" : 100
                 },
                 {
                     "type" : "fuel",
@@ -118,7 +118,7 @@
                     "control" : "manual",
                     "id" : 20,
                     "target_pos" : 100,
-                    "position" : 0
+                    "position" : 100
                 },
                 {
                     "type" : "fuel",
@@ -137,7 +137,7 @@
                     "control" : "manual",
                     "id" : 24,
                     "target_pos" : 100,
-                    "position" : 0
+                    "position" : 100
                 },
                 {
                     "type" : "fuel",
